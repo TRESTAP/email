@@ -10,7 +10,7 @@
 
 terraform {
   required_providers {
-    trestap = { source = "trestap/trestap" }
+    trestap = { source = "trestap.com/trestap/trestap" }
   }
 }
 
