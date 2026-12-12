@@ -1,0 +1,21 @@
+{
+  "description": "SMTP with implicit TLS on 465: the server refuses the recipient for good (550): fail with its reply.",
+  "settings": {
+    "provider": "smtp",
+    "from": "noreply@fleet.example.com",
+    "host": "smtp.example.com",
+    "tls": "implicit"
+  },
+  "allowed_hosts": ["smtp.example.com"],
+  "function": "output",
+  "event": {
+    "type": "email.send_requested",
+    "payload": {
+      "to": ["nobody@example.com"],
+      "subject": "Your parcel is on its way",
+      "text": "Hello."
+    }
+  },
+  "smtp": [{"code": 550, "text": "5.1.1 <nobody@example.com>: Recipient address rejected"}],
+  "expect": {"outcome": "fail", "error": "550"}
+}

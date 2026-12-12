@@ -9,7 +9,7 @@
   },
   "function": "output",
   "event": {
-    "type": "trestap:email.send_requested",
+    "type": "email.send_requested",
     "payload": {"to": ["ada@example.com"], "bcc": ["audit@fleet.example.com"], "subject": "Hello", "text": "Hi"}
   },
   "http": [{"status": 200, "body": "{\"MessageId\":\"0100018d-sample\"}"}],

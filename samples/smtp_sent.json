@@ -1,0 +1,24 @@
+{
+  "description": "SMTP with STARTTLS on 587: the tenant allows the host without a port (587 and 465), the server takes the message: ack.",
+  "settings": {
+    "provider": "smtp",
+    "from": "noreply@fleet.example.com",
+    "host": "smtp.example.com",
+    "username": "mailer@fleet.example.com",
+    "password": "not-a-real-password"
+  },
+  "allowed_hosts": ["smtp.example.com"],
+  "function": "output",
+  "event": {
+    "type": "email.send_requested",
+    "payload": {
+      "to": ["ada@example.com"],
+      "bcc": ["audit@fleet.example.com"],
+      "subject": "Your parcel is on its way",
+      "text": "Hello Ada,\n\nyour parcel left the depot.",
+      "from_name": "Fleet desk"
+    }
+  },
+  "smtp": [{"code": 250, "text": "2.0.0 Ok: queued as 4F2A"}],
+  "expect": {"outcome": "ack", "http_requests": 0}
+}

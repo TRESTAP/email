@@ -1,12 +1,17 @@
-# A tenant that installs trestap:email and sends its send requests through
-# Postmark. Swap the settings and secrets for another provider (README.md,
-# "Settings and secrets").
+# A tenant that installs the first-party extension `email` and sends its
+# send requests through Postmark. Swap the settings and secrets for another
+# provider (README.md, "Settings and secrets"); the SMTP variant is at the
+# end.
 #
 #   terraform init
 #   TF_VAR_tenant_id=... TF_VAR_postmark_server_token=... terraform apply
 #
 # Run it with a Terraform token holding schemas:manage,
 # extensions:install and grants:manage.
+#
+# Secrets (`api_key`, `password`, `access_key_id`, `secret_access_key`)
+# belong in `secrets_wo`, never in `settings`: settings are shown back and
+# kept in the state, and the provider does not refuse them there yet.
 
 terraform {
   required_providers {
@@ -29,16 +34,16 @@ variable "secrets_version" {
   default = "1"
 }
 
-# The event type the extension brings. Installing would enable it too;
-# declaring it keeps it in this configuration.
+# The event type the extension brings (a site schema). Installing would
+# enable it too; declaring it keeps it in this configuration.
 resource "trestap_enabled_schema" "send_requested" {
   tenant = var.tenant_id
-  name   = "trestap:email.send_requested"
+  name   = "email.send_requested"
 }
 
 resource "trestap_extension" "email" {
   tenant  = var.tenant_id
-  listing = "trestap:email"
+  listing = "email"
   # version = "0.1.0"   # pin; absent: the newest the tenant may install
 
   settings = jsonencode({
@@ -54,7 +59,8 @@ resource "trestap_extension" "email" {
   secrets_wo_version = var.secrets_version
 
   # The provider API hosts are in the manifest already. For SMTP, list the
-  # server as host:port here, e.g. ["smtp.example.com:587"].
+  # server here: "smtp.example.com" allows ports 587 and 465,
+  # "smtp.example.com:2525" another port (25 is always refused).
   allowed_hosts = []
 
   subscription {
@@ -89,9 +95,8 @@ resource "trestap_delivery_policy" "email" {
 #     provider = "smtp"
 #     from     = "noreply@fleet.example.com"
 #     host     = "smtp.example.com"
-#     port     = 587
-#     tls      = "starttls"
+#     tls      = "starttls"          # port 587; "implicit" for 465
 #     username = "mailer@fleet.example.com"
 #   })
 #   secrets_wo    = { password = var.smtp_password }
-#   allowed_hosts = ["smtp.example.com:587"]
+#   allowed_hosts = ["smtp.example.com"]

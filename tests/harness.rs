@@ -15,19 +15,8 @@ use trestap_ext_email::{__TrestapComponent, send};
 const NOW: i64 = 1_767_607_200_500_000;
 const EVENT_ID: &str = "00000000-0000-7000-8000-0000000000ab";
 
-/// The manifest, as the SDK in use reads it: `smtp = true` needs an SDK
-/// with the SMTP import (feature `smtp`); without it the line is left out
-/// here so the HTTP providers are tested with today's SDK.
 fn manifest() -> String {
-    let m = include_str!("../trestap-extension.toml");
-    if cfg!(feature = "smtp") {
-        m.to_owned()
-    } else {
-        m.lines()
-            .filter(|l| l.trim() != "smtp = true")
-            .collect::<Vec<_>>()
-            .join("\n")
-    }
+    include_str!("../trestap-extension.toml").to_owned()
 }
 
 fn bare() -> Harness {
@@ -50,7 +39,7 @@ fn harness(settings: Value) -> Harness {
 
 fn event(payload: Value) -> Value {
     json!({
-        "type": "trestap:email.send_requested",
+        "type": "email.send_requested",
         "id": EVENT_ID,
         "payload": payload,
     })
@@ -406,26 +395,78 @@ fn max_per_minute_asks_to_retry_next_minute() {
     assert_eq!(h.http_requests().len(), 1);
 }
 
-#[cfg(not(feature = "smtp"))]
-#[test]
-fn smtp_without_the_feature_fails() {
-    let h = harness(
-        json!({"provider": "smtp", "from": "noreply@example.com", "host": "smtp.example.com"}),
-    );
-    let e = h.deliver(send, full()).unwrap_err();
-    assert!(
-        matches!(&e, HarnessError::Fail(m) if m.contains("no SMTP support")),
-        "{e}"
-    );
-}
-
-/// Waits for card/email-smtp-import: `Harness::on_smtp`.
-#[cfg(feature = "smtp")]
 mod smtp {
     use super::*;
     use std::cell::RefCell;
     use std::rc::Rc;
     use trestap::ext::smtp::{ErrorKind, Sent, SmtpError, Tls};
+
+    fn smtp_settings() -> Value {
+        json!({"provider": "smtp", "from": "noreply@example.com", "host": "smtp.example.com"})
+    }
+
+    #[test]
+    fn the_harness_records_the_message_the_host_would_send() {
+        let h = harness(smtp_settings());
+        // A host pattern without a port allows 587 (STARTTLS) and 465.
+        h.allow_hosts(&["smtp.example.com"]);
+        h.deliver(send, full()).unwrap();
+        let mails = h.smtp_messages();
+        assert_eq!(mails.len(), 1, "one message per event");
+        let (server, envelope, message) = &mails[0];
+        assert_eq!(
+            (server.host.as_str(), server.port),
+            ("smtp.example.com", 587)
+        );
+        assert!(matches!(server.tls, Tls::Starttls));
+        assert_eq!(server.username, None);
+        assert_eq!(envelope.to.len(), 4);
+        let m = String::from_utf8(message.clone()).unwrap();
+        // The host's rules: CRLF only, no line over 998 bytes.
+        assert!(!m.replace("\r\n", "").contains(['\r', '\n']), "{m}");
+        assert!(m.split("\r\n").all(|l| l.len() <= 998));
+        assert!(h.http_requests().is_empty());
+    }
+
+    #[test]
+    fn the_host_refuses_servers_the_installation_does_not_allow() {
+        let h = harness(smtp_settings());
+        h.on_smtp(|_, _, _| panic!("a refused server is never handed on"));
+        let e = h.deliver(send, full()).unwrap_err();
+        assert!(
+            matches!(&e, HarnessError::Fail(m) if m.contains("allowed hosts")),
+            "{e}"
+        );
+        // Allowed on 587 only: another port is still refused.
+        let h = harness(json!({
+            "provider": "smtp", "from": "noreply@example.com", "host": "smtp.example.com",
+            "port": 2525,
+        }));
+        h.allow_hosts(&["smtp.example.com"]);
+        assert!(matches!(
+            h.deliver(send, full()),
+            Err(HarnessError::Fail(_))
+        ));
+        assert!(h.smtp_messages().is_empty());
+        h.allow_hosts(&["smtp.example.com:2525"]);
+        h.deliver(send, full()).unwrap();
+        assert_eq!(h.smtp_messages().len(), 1);
+    }
+
+    #[test]
+    fn a_long_body_line_is_sent_base64() {
+        let h = harness(smtp_settings());
+        h.allow_hosts(&["smtp.example.com"]);
+        h.deliver(
+            send,
+            event(json!({"to": ["ada@example.com"], "subject": "x", "text": "a".repeat(5000)})),
+        )
+        .unwrap();
+        let (_, _, message) = &h.smtp_messages()[0];
+        let m = String::from_utf8(message.clone()).unwrap();
+        assert!(m.contains("Content-Transfer-Encoding: base64"));
+        assert!(m.split("\r\n").all(|l| l.len() <= 998));
+    }
 
     #[test]
     fn sends_one_message_to_every_recipient() {

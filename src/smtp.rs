@@ -2,9 +2,8 @@
 //! `trestap:extension/smtp` import (`trestap::ext::smtp::send`), which
 //! connects only to allowed hosts, always over TLS.
 //!
-//! The SDK call sits behind the [`Transport`] trait and the cargo feature
-//! `smtp`, so the outcome mapping is tested with any SDK and the import is
-//! linked only when the SDK has it.
+//! The SDK call sits behind the [`Transport`] trait, so the outcome mapping
+//! is tested on its own.
 
 use trestap::ext::ExtError;
 
@@ -12,8 +11,7 @@ use crate::outcome::clean;
 use crate::settings::{SmtpServer, Tls};
 
 /// Why the host could not send a message (mirrors the SDK's
-/// `smtp::ErrorKind`, plus [`ErrorKind::Unavailable`] for builds without
-/// the import).
+/// `smtp::ErrorKind`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorKind {
     /// No `smtp = true`, a host or port not allowed, a private address, or
@@ -27,8 +25,6 @@ pub enum ErrorKind {
     Rejected,
     /// No answer before the call's deadline.
     Timeout,
-    /// This build was made without the `smtp` feature.
-    Unavailable,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,7 +58,6 @@ pub trait Transport {
 /// The host's SMTP import.
 pub struct Host;
 
-#[cfg(feature = "smtp")]
 impl Transport for Host {
     fn send(
         &self,
@@ -72,20 +67,15 @@ impl Transport for Host {
         message: &[u8],
     ) -> Result<Sent, Failure> {
         use trestap::ext::smtp as sdk;
-        let s = sdk::Server {
-            host: server.host.clone(),
-            port: server.port,
-            tls: match server.tls {
-                Tls::Starttls => sdk::Tls::Starttls,
-                Tls::Implicit => sdk::Tls::Implicit,
-            },
-            username: server.username.clone(),
-            password: server.password.clone(),
+        let tls = match server.tls {
+            Tls::Starttls => sdk::Tls::Starttls,
+            Tls::Implicit => sdk::Tls::Implicit,
         };
-        let env = sdk::Envelope {
-            from: from.to_owned(),
-            to: to.to_vec(),
-        };
+        let mut s = sdk::Server::new(&server.host, server.port, tls);
+        if let (Some(u), Some(p)) = (&server.username, &server.password) {
+            s = s.login(u, p);
+        }
+        let env = sdk::Envelope::new(from, to.iter().cloned());
         sdk::send(&s, &env, message)
             .map(|ok| Sent {
                 code: ok.code,
@@ -103,23 +93,6 @@ impl Transport for Host {
                 permanent: e.permanent,
                 text: e.text,
             })
-    }
-}
-
-#[cfg(not(feature = "smtp"))]
-impl Transport for Host {
-    fn send(&self, server: &SmtpServer, _: &str, _: &[String], _: &[u8]) -> Result<Sent, Failure> {
-        let _ = (
-            &server.host,
-            server.port,
-            matches!(server.tls, Tls::Implicit),
-        );
-        Err(Failure {
-            kind: ErrorKind::Unavailable,
-            code: None,
-            permanent: true,
-            text: "this build of trestap:email has no SMTP support".into(),
-        })
     }
 }
 
@@ -143,13 +116,12 @@ pub fn outcome(r: Result<Sent, Failure>, secrets: &[&str]) -> Result<Sent, ExtEr
         ErrorKind::Timeout => ExtError::new(format!("SMTP timed out: {text}")),
         ErrorKind::ConnectionFailed => ExtError::new(format!("SMTP connection failed: {text}")),
         ErrorKind::NotAllowed => ExtError::never(format!(
-            "SMTP not allowed: {text} (the server's host:port must be in the installation's \
-             allowed hosts)"
+            "SMTP not allowed: {text} (the server must be in the installation's allowed hosts: \
+             `host` for ports 587 and 465, `host:port` for any other)"
         )),
         ErrorKind::Invalid => {
             ExtError::never(format!("SMTP refused the message as invalid: {text}"))
         }
-        ErrorKind::Unavailable => ExtError::never(text),
     })
 }
 
@@ -201,11 +173,7 @@ mod tests {
                 Retry::Policy
             );
         }
-        for k in [
-            ErrorKind::NotAllowed,
-            ErrorKind::Invalid,
-            ErrorKind::Unavailable,
-        ] {
+        for k in [ErrorKind::NotAllowed, ErrorKind::Invalid] {
             assert_eq!(
                 outcome(fail(k, None, false, "x"), &[]).unwrap_err().retry,
                 Retry::Never
@@ -222,20 +190,5 @@ mod tests {
         )
         .unwrap_err();
         assert!(!e.message.contains("hunter2"), "{}", e.message);
-    }
-
-    #[cfg(not(feature = "smtp"))]
-    #[test]
-    fn without_the_feature_smtp_fails_clearly() {
-        let s = SmtpServer {
-            host: "smtp.example.com".into(),
-            port: 587,
-            tls: Tls::Starttls,
-            username: None,
-            password: None,
-        };
-        let e = outcome(Host.send(&s, "a@example.com", &[], b""), &[]).unwrap_err();
-        assert_eq!(e.retry, Retry::Never);
-        assert!(e.message.contains("no SMTP support"));
     }
 }

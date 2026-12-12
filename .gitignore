@@ -6,3 +6,6 @@ package.json
 .terraform.lock.hcl
 *.tfstate
 *.tfstate.*
+# The provider built from source for `terraform validate` (README.md,
+# "Development").
+/.tf-mirror/

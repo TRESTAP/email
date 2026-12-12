@@ -1,15 +1,17 @@
-# trestap:email: sends one e-mail per `trestap:email.send_requested` event,
-# over SMTP (the host's SMTP import, TLS only) or a provider's HTTP API
-# (Postmark, SendGrid, Mailgun, Resend, Amazon SES). README.md has the
-# settings, secrets and grants.
+# email: the first-party (site) output extension. Sends one e-mail per
+# `email.send_requested` event, over SMTP (the host's SMTP import, TLS only)
+# or a provider's HTTP API (Postmark, SendGrid, Mailgun, Resend, Amazon
+# SES). It brings the site schemas `email` and `email.send_requested`.
+# README.md has the settings, secrets and grants.
 #
 # allowed_hosts: the providers' fixed API hosts, plus "*" so that the
-# tenant lists its own SMTP server (`host:port`) on the installation.
-name = "trestap:email"
+# tenant lists its own SMTP server on the installation (`host` for ports
+# 587/465, `host:port` for any other).
+name = "email"
 version = "0.1.0"
 kinds = ["output"]
 runtime = "wasm"
-subscribes = ["trestap:email.send_requested"]
+subscribes = ["email.send_requested"]
 brings = ["schemas/email.trestap"]
 # Messages are independent: no per-key ordering.
 ordering = "none"
@@ -51,4 +53,4 @@ allowed_hosts = [
 ]
 
 [[reads]]
-schema = "trestap:email.send_requested"
+schema = "email.send_requested"

@@ -1,6 +1,6 @@
-// trestap:email (github.com/TRESTAP/email): the send requests the
-// extension delivers. Brought by the extension's package (manifest
-// `brings`) and enabled with it.
+// email (github.com/TRESTAP/email): the send requests the first-party
+// `email` extension delivers. Site schemas, brought by the extension's
+// package (manifest `brings`) and enabled with it.
 //
 // The payload's limits beyond what the schema language says are checked by
 // the extension itself (README.md, "The event"): addresses are plain ASCII
@@ -9,14 +9,14 @@
 
 /// Something about an e-mail.
 @tags("email")
-event trestap:email { }
+event email { }
 
 /// Someone asked for an e-mail to be sent. The sender address is the
 /// installation's (`settings.from`), never the event's. The event ID is the
 /// message's `Message-ID` (`<event id>@trestap.email`).
 @tags("email", "notification")
 @example({"to": ["ada@example.com"], "subject": "Your parcel is on its way", "text": "Hello Ada,\n\nyour parcel left the depot.", "from_name": "Fleet desk"})
-event trestap:email.send_requested extends trestap:email {
+event email.send_requested extends email {
   1: to         list<string>   required max(50)   /// Recipients, 1 to 50 addresses.
   2: cc         list<string>?  max(50)            /// Copy recipients, up to 50.
   3: bcc        list<string>?  max(50)            /// Blind copy recipients, up to 50 (never in the headers).

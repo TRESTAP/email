@@ -462,7 +462,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 [[package]]
 name = "trestap"
 version = "0.1.0"
-source = "git+ssh://git@github.com/TRESTAP/system.git?rev=45ecf839aeb6267ffa8883126ba5d10bbbea0b30#45ecf839aeb6267ffa8883126ba5d10bbbea0b30"
+source = "git+ssh://git@github.com/TRESTAP/system.git?rev=702f81617860375098633a53a338751e2e9516e4#702f81617860375098633a53a338751e2e9516e4"
 dependencies = [
  "serde",
  "serde_json",
@@ -477,7 +477,7 @@ dependencies = [
 [[package]]
 name = "trestap-codec"
 version = "0.1.0"
-source = "git+ssh://git@github.com/TRESTAP/system.git?rev=45ecf839aeb6267ffa8883126ba5d10bbbea0b30#45ecf839aeb6267ffa8883126ba5d10bbbea0b30"
+source = "git+ssh://git@github.com/TRESTAP/system.git?rev=702f81617860375098633a53a338751e2e9516e4#702f81617860375098633a53a338751e2e9516e4"
 dependencies = [
  "base64",
  "ruzstd",
@@ -489,7 +489,7 @@ dependencies = [
 [[package]]
 name = "trestap-ext-api"
 version = "0.1.0"
-source = "git+ssh://git@github.com/TRESTAP/system.git?rev=45ecf839aeb6267ffa8883126ba5d10bbbea0b30#45ecf839aeb6267ffa8883126ba5d10bbbea0b30"
+source = "git+ssh://git@github.com/TRESTAP/system.git?rev=702f81617860375098633a53a338751e2e9516e4#702f81617860375098633a53a338751e2e9516e4"
 dependencies = [
  "semver",
  "serde",
@@ -517,7 +517,7 @@ dependencies = [
 [[package]]
 name = "trestap-geo"
 version = "0.1.0"
-source = "git+ssh://git@github.com/TRESTAP/system.git?rev=45ecf839aeb6267ffa8883126ba5d10bbbea0b30#45ecf839aeb6267ffa8883126ba5d10bbbea0b30"
+source = "git+ssh://git@github.com/TRESTAP/system.git?rev=702f81617860375098633a53a338751e2e9516e4#702f81617860375098633a53a338751e2e9516e4"
 dependencies = [
  "serde_json",
 ]
@@ -525,7 +525,7 @@ dependencies = [
 [[package]]
 name = "trestap-schema"
 version = "0.1.0"
-source = "git+ssh://git@github.com/TRESTAP/system.git?rev=45ecf839aeb6267ffa8883126ba5d10bbbea0b30#45ecf839aeb6267ffa8883126ba5d10bbbea0b30"
+source = "git+ssh://git@github.com/TRESTAP/system.git?rev=702f81617860375098633a53a338751e2e9516e4#702f81617860375098633a53a338751e2e9516e4"
 dependencies = [
  "base64",
  "regex",

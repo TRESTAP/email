@@ -1,0 +1,21 @@
+{
+  "description": "SMTP greylisting (451): retry by the delivery policy.",
+  "settings": {
+    "provider": "smtp",
+    "from": "noreply@fleet.example.com",
+    "host": "smtp.example.com",
+    "port": 2525
+  },
+  "allowed_hosts": ["smtp.example.com:2525"],
+  "function": "output",
+  "event": {
+    "type": "email.send_requested",
+    "payload": {
+      "to": ["ada@example.com"],
+      "subject": "Your parcel is on its way",
+      "text": "Hello Ada."
+    }
+  },
+  "smtp": [{"code": 451, "text": "4.7.1 Greylisted, try again later"}],
+  "expect": {"outcome": "retry", "error": "451"}
+}

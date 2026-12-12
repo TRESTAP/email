@@ -1,0 +1,18 @@
+{
+  "description": "SMTP to a server the installation does not allow: the host refuses before connecting; fail, nothing sent.",
+  "settings": {
+    "provider": "smtp",
+    "from": "noreply@fleet.example.com",
+    "host": "smtp.example.com"
+  },
+  "function": "output",
+  "event": {
+    "type": "email.send_requested",
+    "payload": {
+      "to": ["ada@example.com"],
+      "subject": "Your parcel is on its way",
+      "text": "Hello Ada."
+    }
+  },
+  "expect": {"outcome": "fail", "error": "allowed hosts"}
+}

@@ -1,5 +1,5 @@
-//! `trestap:email`: an output extension that sends one e-mail per
-//! `trestap:email.send_requested` event, over SMTP or a provider's HTTP
+//! `email`: the first-party output extension that sends one e-mail per
+//! `email.send_requested` event, over SMTP or a provider's HTTP
 //! API (Postmark, SendGrid, Mailgun, Resend, Amazon SES).
 //!
 //! The sender (`From`) always comes from the installation's settings,
@@ -30,7 +30,7 @@ pub fn send_with(req: &Request, smtp: &dyn smtp::Transport) -> Result<Response, 
     let event = req.require_event()?;
     if !event.is_a(EVENT_TYPE) {
         return Err(ExtError::never(format!(
-            "trestap:email sends `{EVENT_TYPE}` events only; check the subscription"
+            "the email extension sends `{EVENT_TYPE}` events only; check the subscription"
         )));
     }
     let mail = SendRequest::from_payload(&event.payload_json()?)?;

@@ -1,4 +1,4 @@
-//! The send request an event carries (`trestap:email.send_requested`),
+//! The send request an event carries (`email.send_requested`),
 //! checked before anything is sent.
 
 use serde_json::Value;
@@ -8,7 +8,7 @@ use crate::address;
 use crate::settings::Provider;
 
 /// The event type this extension sends.
-pub const EVENT_TYPE: &str = "trestap:email.send_requested";
+pub const EVENT_TYPE: &str = "email.send_requested";
 
 /// Most addresses in one of `to`, `cc`, `bcc`.
 pub const MAX_PER_FIELD: usize = 50;

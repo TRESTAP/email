@@ -1,8 +1,8 @@
-# trestap:email
+# email
 
-An output extension for [Trestap](https://trestap.com): every
-`trestap:email.send_requested` event becomes one e-mail, sent over your own
-SMTP server or through a provider's API:
+The first-party output extension of [Trestap](https://trestap.com): every
+`email.send_requested` event becomes one e-mail, sent over your own SMTP
+server or through a provider's API:
 
 | `provider` | Sends with |
 |---|---|
@@ -18,8 +18,8 @@ cannot choose it, only the display name (`from_name`).
 
 ## The event
 
-`trestap:email.send_requested` (brought by the extension and enabled when
-you install it):
+`email.send_requested`, a site schema brought by the extension (with its
+parent `email`) and enabled when you install it:
 
 | Field | Type | Rules |
 |---|---|---|
@@ -41,7 +41,7 @@ The extension checks more than the schema can describe:
 - A message has at most 100 recipients in total (50 with Amazon SES).
 
 ```sh
-trestap event send trestap:email.send_requested --payload '{
+trestap event send email.send_requested --payload '{
   "to": ["ada@example.com"],
   "subject": "Your parcel is on its way",
   "text": "Hello Ada,\n\nyour parcel left the depot.",
@@ -56,6 +56,7 @@ from the time of the attempt. Text and HTML together are sent as
 words, and bodies are UTF-8 (7bit when plain ASCII, otherwise base64).
 
 ## Settings and secrets
+## Settings and secrets
 
 Readable settings go in `settings`. Secrets go in the installation's
 write-only secrets (`--secrets-file`, Terraform `secrets_wo`), which are
@@ -63,13 +64,18 @@ never shown back. The extension sees both merged into one object, and checks
 them on every call. A problem fails the delivery with a message that names
 the key and never shows its value.
 
+**`api_key`, `password`, `access_key_id` and `secret_access_key` must go in
+the secrets, never in `settings`.** Settings are shown back to members and
+kept in Terraform state. Neither the extension (it sees one merged object)
+nor the Terraform provider refuses a secret placed in `settings` yet, so
+nothing stops the mistake: check your configuration.
 | Key | Kind | Providers | Notes |
 |---|---|---|---|
 | `provider` | setting | all | `smtp`, `postmark`, `sendgrid`, `mailgun`, `resend` or `ses` |
 | `from` | setting | all | Required. The sender address (`From`, and the SMTP envelope sender) |
 | `max_per_minute` | setting | all | Optional, 1 to 100000. See "Rate" below |
 | `host` | setting | smtp | Required. Host name only (no scheme, no port) |
-| `port` | setting | smtp | Default 587 (`starttls`) or 465 (`implicit`). Port 25 is refused |
+| `port` | setting | smtp | Default 587 (`starttls`) or 465 (`implicit`). Port 25 is refused (by the extension and by the host) |
 | `tls` | setting | smtp | `starttls` (default) or `implicit`. There is no plain-text mode |
 | `username` | setting | smtp | Optional. If set, `password` is required too |
 | `password` | **secret** | smtp | Needed with `username` |
@@ -84,20 +90,21 @@ key.
 
 ## Tenant setup per provider
 
-1. Install (`trestap extension install trestap:email`, or the Terraform
-   example in `terraform/example-tenant/`). The install plan enables
-   `trestap:email.send_requested`.
-2. Grant it **read** on `trestap:email.send_requested` (all fields).
+1. Install (`trestap extension install email`, or the Terraform example in
+   `terraform/example-tenant/`). The install plan enables
+   `email.send_requested`.
+2. Grant it **read** on `email.send_requested` (all fields).
    That is the only grant it needs. It emits nothing, writes nothing and
    searches nothing.
-3. Subscribe it (kind `output`) to `trestap:email.send_requested`.
+3. Subscribe it (kind `output`) to `email.send_requested`.
 4. Set the settings and secrets for your provider:
 
 - **SMTP.** Use the submission port of your mail server or relay. Add the
-  server as `host:port` to the installation's allowed hosts
-  (`--allowed-host smtp.example.com:587`, Terraform `allowed_hosts`). The
-  host connects only to allowed hosts, always with TLS, and checks the
-  certificate against `host`.
+  server to the installation's allowed hosts (Terraform `allowed_hosts`,
+  `--allowed-host`): `smtp.example.com` allows ports 587 (STARTTLS) and 465
+  (implicit TLS); for any other port list `smtp.example.com:2525`. Port 25
+  is always refused. The host connects only to allowed hosts and public
+  addresses, always with TLS, and checks the certificate against `host`.
   ```json
   {"provider": "smtp", "from": "noreply@example.com", "host": "smtp.example.com", "port": 587, "tls": "starttls", "username": "mailer@example.com"}
   ```
@@ -141,9 +148,18 @@ secret is scrubbed from them.
 ## At least once: duplicates
 
 Trestap delivers events at least once. If a provider accepts a message but
-the answer is lost (a timeout after sending, or a crash before the
-acknowledgement is stored), the event is delivered again and **the e-mail
-may be sent twice**. What limits this:
+the answer is lost, the event is delivered again and **the e-mail may be
+sent twice**. This happens when:
+
+- the call times out after the provider or SMTP server took the message
+  but before its answer arrived (an **ambiguous timeout**: the extension
+  cannot tell "not sent" from "sent, answer lost", so it answers `retry`);
+- the connection drops after the SMTP server's final `250`, or after an
+  HTTP provider's 2xx was sent but not received;
+- the runner or `trestapd` stops after the send but before the
+  acknowledgement is stored.
+
+What limits it:
 
 - **Resend** uses the event ID as its `Idempotency-Key`, so Resend sends a
   repeated request within its 24-hour idempotency window only once.
@@ -154,15 +170,18 @@ may be sent twice**. What limits this:
 - Postmark, SendGrid and Mailgun get the event ID as metadata
   (`trestap_event_id`), so duplicates can be found in their logs.
 
-If a duplicate e-mail is unacceptable, use Resend, or keep `max_attempts`
-low and watch the dead letters.
+SMTP has no idempotency at all. If a duplicate e-mail is unacceptable, use
+Resend, or keep `max_attempts` low and watch the dead letters.
 
-## Rate
+## Rate (per instance)
 
-`max_per_minute` caps the messages each sandbox instance starts in one
-wall-clock minute. Messages over the cap are retried when the next minute
-starts. Instances share no state, so the installation as a whole sends at
-most `concurrency × max_per_minute` per minute. For an exact cap, set the
+`max_per_minute` is **per sandbox instance, not per installation**. Each
+instance counts the messages it starts in one wall-clock minute and answers
+`retry` (after the start of the next minute) for those over the cap.
+Instances share no state, and an installation runs up to `concurrency`
+instances (default 4), possibly on several runners, so the installation as
+a whole may send up to `concurrency × max_per_minute` per minute, and a
+restarted instance starts counting from zero. For an exact cap, set the
 installation's `concurrency` to 1, or use the platform's function limits
 (`trestap_function_limits` with `limits = { output = { per_sec = 1, burst = 1 } }`),
 which hold for the whole installation.
@@ -171,11 +190,16 @@ which hold for the whole installation.
 
 The install plan shows:
 
-- **read** `trestap:email.send_requested` (required).
+- **read** `email.send_requested` (required).
 - **hosts:** the provider APIs listed in `trestap-extension.toml`, plus the
   hosts you choose (`*`).
 - **wall clock** (for the `Date` header and SigV4).
 - **SMTP** (the host's SMTP import).
+
+The host's SMTP rules, which the extension stays within: TLS always, port 25
+refused, at most 10 messages per call (the extension sends one), at most
+100 recipients, CRLF line endings only, no line over 998 bytes (long body
+lines are sent base64), at most 10 MiB per message.
 
 ## Terraform
 
@@ -187,26 +211,31 @@ secrets, allowed hosts, a `subscription` block), `trestap_grant` and
 ```hcl
 resource "trestap_extension" "email" {
   tenant   = var.tenant_id
-  listing  = "trestap:email"
+  listing  = "email"
   settings = jsonencode({ provider = "postmark", from = "noreply@fleet.example.com" })
-  secrets_wo         = { api_key = var.postmark_server_token }
+  secrets_wo         = { api_key = var.postmark_server_token }  # never in settings
   secrets_wo_version = "1"
   subscription {
     name        = "email-out"
     kind        = "output"
-    event_types = ["trestap:email.send_requested"]
+    event_types = ["email.send_requested"]
   }
 }
 
 resource "trestap_grant" "read" {
   extension = trestap_extension.email.id
   access    = "read"
-  schema    = "trestap:email.send_requested"
+  schema    = "email.send_requested"
 }
 ```
 
-`terraform/publish/` registers a signed version for the `trestap` publisher.
-Its README has the signing step.
+## Publishing
+
+`email` is first party: it has no publisher prefix, so only a login session
+holding the site role `catalogue:manage` registers it, in the tenant that
+owns the first-party extensions, and someone holding `extensions:review`
+approves it. `terraform/publish/README.md` has the steps (sign, register
+with `trestap_extension_package` or `trestap extension publish`, approve).
 
 ## Development
 
@@ -219,10 +248,26 @@ trestap extension test                       # the samples/*.json, as the CLI ru
 
 The SDK (`trestap`) is a git dependency on the platform repository at a fixed
 commit. `Cargo.lock` is committed, so a published version builds from exactly
-the tagged source. Bump `rev` on purpose.
+the tagged source. Bump `rev` on purpose. The SMTP harness
+(`Harness::on_smtp`, `Harness::smtp_messages`, samples with `"smtp"` canned
+replies) runs the host's SMTP checks before a message reaches the test.
 
-Cargo feature `smtp` links the host's SMTP import (`trestap::ext::smtp`).
-It needs an SDK revision that has the import. Without the feature,
-`provider = "smtp"` fails with "no SMTP support" and the HTTP providers work
-as usual. The harness tests remove `smtp = true` from the manifest when the
-feature is off, because older SDKs do not know that key.
+`terraform validate` with a provider built from the platform repository:
+
+```sh
+(cd ../terraform-provider-trestap && CGO_ENABLED=0 go build -trimpath \
+  -o ../email/.tf-mirror/trestap.com/trestap/trestap/0.1.0/linux_amd64/terraform-provider-trestap_v0.1.0 .)
+cat > .tf-mirror/terraformrc <<EOF
+provider_installation {
+  filesystem_mirror {
+    path    = "$PWD/.tf-mirror"
+    include = ["trestap.com/trestap/trestap"]
+  }
+  direct { exclude = ["trestap.com/trestap/trestap"] }
+}
+EOF
+for d in terraform/publish terraform/example-tenant; do
+  TF_CLI_CONFIG_FILE=$PWD/.tf-mirror/terraformrc terraform -chdir=$d init -backend=false
+  TF_CLI_CONFIG_FILE=$PWD/.tf-mirror/terraformrc terraform -chdir=$d validate
+done
+```
