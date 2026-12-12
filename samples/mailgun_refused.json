@@ -1,0 +1,17 @@
+{
+  "description": "Mailgun refuses the message (400): fail with Mailgun's text, no retry.",
+  "settings": {
+    "provider": "mailgun",
+    "from": "noreply@mg.fleet.example.com",
+    "api_key": "key-sample",
+    "domain": "mg.fleet.example.com",
+    "region": "eu"
+  },
+  "function": "output",
+  "event": {
+    "type": "trestap:email.send_requested",
+    "payload": {"to": ["ada@example.com"], "subject": "Hello", "html": "<p>Hi</p>"}
+  },
+  "http": [{"status": 400, "body": "{\"message\":\"Domain not verified\"}"}],
+  "expect": {"outcome": "fail", "error": "mailgun answered HTTP 400: Domain not verified", "http_requests": 1}
+}

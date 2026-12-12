@@ -1,0 +1,17 @@
+{
+  "description": "Amazon SES v2 SendEmail, signed with SigV4: one request, ack.",
+  "settings": {
+    "provider": "ses",
+    "from": "noreply@fleet.example.com",
+    "region": "eu-west-1",
+    "access_key_id": "AKIDEXAMPLE",
+    "secret_access_key": "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY"
+  },
+  "function": "output",
+  "event": {
+    "type": "trestap:email.send_requested",
+    "payload": {"to": ["ada@example.com"], "bcc": ["audit@fleet.example.com"], "subject": "Hello", "text": "Hi"}
+  },
+  "http": [{"status": 200, "body": "{\"MessageId\":\"0100018d-sample\"}"}],
+  "expect": {"outcome": "ack", "http_requests": 1}
+}

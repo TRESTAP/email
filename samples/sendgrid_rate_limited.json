@@ -1,0 +1,15 @@
+{
+  "description": "SendGrid answers 429: retry after its Retry-After.",
+  "settings": {
+    "provider": "sendgrid",
+    "from": "noreply@fleet.example.com",
+    "api_key": "SG.sample-key"
+  },
+  "function": "output",
+  "event": {
+    "type": "trestap:email.send_requested",
+    "payload": {"to": ["ada@example.com"], "subject": "Hello", "text": "Hi"}
+  },
+  "http": [{"status": 429, "headers": [["Retry-After", "30"]], "body": "{\"errors\":[{\"message\":\"too many requests\"}]}"}],
+  "expect": {"outcome": "retry", "error": "sendgrid answered HTTP 429: too many requests", "http_requests": 1}
+}

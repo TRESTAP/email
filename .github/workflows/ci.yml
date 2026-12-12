@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# No signing here: packages are signed on the publisher's machine
+# (terraform/publish/README.md).
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # The SDK is a git dependency on the private platform repository.
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Read access to TRESTAP/system for the SDK: a deploy key of that
+      # repository, stored here as the secret TRESTAP_SYSTEM_DEPLOY_KEY.
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.TRESTAP_SYSTEM_DEPLOY_KEY }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-wasip2
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked
+
+      - name: WASM component
+        run: cargo build --locked --release --target wasm32-wasip2

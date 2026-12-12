@@ -1,0 +1,10 @@
+{
+  "description": "A subject with a line break (an attempt to add a header) fails; nothing is sent.",
+  "settings": {"provider": "resend", "from": "noreply@fleet.example.com", "api_key": "re_sample"},
+  "function": "output",
+  "event": {
+    "type": "trestap:email.send_requested",
+    "payload": {"to": ["ada@example.com"], "subject": "Hello\r\nBcc: eve@example.com", "text": "Hi"}
+  },
+  "expect": {"outcome": "fail", "error": "payload.subject must not contain line breaks", "http_requests": 0}
+}

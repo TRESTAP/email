@@ -1,0 +1,21 @@
+{
+  "description": "Postmark accepts a text and HTML message: one request, ack.",
+  "settings": {
+    "provider": "postmark",
+    "from": "noreply@fleet.example.com",
+    "api_key": "00000000-0000-0000-0000-000000000000"
+  },
+  "function": "output",
+  "event": {
+    "type": "trestap:email.send_requested",
+    "payload": {
+      "to": ["ada@example.com"],
+      "subject": "Your parcel is on its way",
+      "text": "Hello Ada,\n\nyour parcel left the depot.",
+      "html": "<p>Hello Ada,</p><p>your parcel left the depot.</p>",
+      "from_name": "Fleet desk"
+    }
+  },
+  "http": [{"status": 200, "body": "{\"ErrorCode\":0,\"Message\":\"OK\"}"}],
+  "expect": {"outcome": "ack", "http_requests": 1}
+}

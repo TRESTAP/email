@@ -1,0 +1,45 @@
+[package]
+name = "trestap-ext-email"
+description = "trestap:email: an output extension that sends e-mail over SMTP or a provider API (Postmark, SendGrid, Mailgun, Resend, Amazon SES)."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "LicenseRef-Proprietary"
+publish = false
+repository = "https://github.com/TRESTAP/email"
+
+# Its own workspace: the repository may be checked out inside a Trestap
+# checkout, whose workspace must not claim it.
+[workspace]
+
+[lib]
+# cdylib: the WASM component (`trestap extension build`); rlib: the tests.
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+# The SMTP provider through the host's `trestap:extension/smtp` import
+# (`trestap::ext::smtp`). Off until the SDK pinned below has it: without it
+# `provider = "smtp"` answers `fail` and every HTTP provider works.
+smtp = []
+
+[dependencies]
+base64 = "0.22"
+hmac = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+# The Trestap SDK, from the platform repository at a fixed commit, so a
+# published version builds from exactly this source (with Cargo.lock).
+# Bump `rev` deliberately; never a branch.
+trestap = { git = "ssh://git@github.com/TRESTAP/system.git", rev = "45ecf839aeb6267ffa8883126ba5d10bbbea0b30", default-features = false, features = ["guest"] }
+
+[package.metadata.trestap]
+schemas = ["schemas"]
+samples = "samples"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

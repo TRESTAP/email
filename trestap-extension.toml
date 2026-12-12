@@ -1,0 +1,54 @@
+# trestap:email: sends one e-mail per `trestap:email.send_requested` event,
+# over SMTP (the host's SMTP import, TLS only) or a provider's HTTP API
+# (Postmark, SendGrid, Mailgun, Resend, Amazon SES). README.md has the
+# settings, secrets and grants.
+#
+# allowed_hosts: the providers' fixed API hosts, plus "*" so that the
+# tenant lists its own SMTP server (`host:port`) on the installation.
+name = "trestap:email"
+version = "0.1.0"
+kinds = ["output"]
+runtime = "wasm"
+subscribes = ["trestap:email.send_requested"]
+brings = ["schemas/email.trestap"]
+# Messages are independent: no per-key ordering.
+ordering = "none"
+# The Date header and SigV4 (SES) need the time of the attempt.
+clock = "wall"
+# The host's SMTP import (trestap:extension/smtp).
+smtp = true
+allowed_hosts = [
+  "*",
+  "api.postmarkapp.com",
+  "api.sendgrid.com",
+  "api.mailgun.net",
+  "api.eu.mailgun.net",
+  "api.resend.com",
+  "email.us-east-1.amazonaws.com",
+  "email.us-east-2.amazonaws.com",
+  "email.us-west-1.amazonaws.com",
+  "email.us-west-2.amazonaws.com",
+  "email.ca-central-1.amazonaws.com",
+  "email.sa-east-1.amazonaws.com",
+  "email.eu-central-1.amazonaws.com",
+  "email.eu-central-2.amazonaws.com",
+  "email.eu-west-1.amazonaws.com",
+  "email.eu-west-2.amazonaws.com",
+  "email.eu-west-3.amazonaws.com",
+  "email.eu-north-1.amazonaws.com",
+  "email.eu-south-1.amazonaws.com",
+  "email.af-south-1.amazonaws.com",
+  "email.me-south-1.amazonaws.com",
+  "email.il-central-1.amazonaws.com",
+  "email.ap-south-1.amazonaws.com",
+  "email.ap-northeast-1.amazonaws.com",
+  "email.ap-northeast-2.amazonaws.com",
+  "email.ap-northeast-3.amazonaws.com",
+  "email.ap-southeast-1.amazonaws.com",
+  "email.ap-southeast-2.amazonaws.com",
+  "email.ap-southeast-3.amazonaws.com",
+  "email.us-gov-west-1.amazonaws.com",
+]
+
+[[reads]]
+schema = "trestap:email.send_requested"

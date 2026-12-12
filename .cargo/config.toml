@@ -1,0 +1,4 @@
+# The SDK is a git dependency over SSH (a private repository): let git
+# itself fetch it, so the SSH agent and ~/.ssh/config apply.
+[net]
+git-fetch-with-cli = true

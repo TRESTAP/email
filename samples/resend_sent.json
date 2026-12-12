@@ -1,0 +1,21 @@
+{
+  "description": "Resend accepts the message (the event ID is the Idempotency-Key).",
+  "settings": {
+    "provider": "resend",
+    "from": "noreply@fleet.example.com",
+    "api_key": "re_sample"
+  },
+  "function": "output",
+  "event": {
+    "type": "trestap:email.send_requested",
+    "payload": {
+      "to": ["ada@example.com"],
+      "cc": ["grace@example.com"],
+      "reply_to": "desk@fleet.example.com",
+      "subject": "Grüße aus Köln",
+      "text": "Hallo"
+    }
+  },
+  "http": [{"status": 200, "body": "{\"id\":\"49a3999c-0ce1-4ea6-ab68-afcd6dc2e794\"}"}],
+  "expect": {"outcome": "ack", "http_requests": 1}
+}

@@ -1,0 +1,5 @@
+# Pinned so a published component can be rebuilt byte for byte from its tag.
+[toolchain]
+channel = "1.97.1"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-wasip2"]
